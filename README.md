@@ -1,16 +1,11 @@
 ```markdown
-# 🔍 NetProbe
-
-[![Python](https://img.shields.io/badge/Python-3.7%2B-blue)](https://www.python.org/)
-[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
-[![No Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)]()
-[![Author](https://img.shields.io/badge/author-montazer--dev-orange)](https://github.com/montazer-dev)
+🔍 NetProbe
 
 A high-performance, asynchronous TCP/UDP port scanner built with pure Python. Zero external dependencies — just `asyncio` and `socket`.
 
----
 
-## ✨ Features
+
+✨ Features
 
 - ⚡ **Blazing Fast** — async I/O with configurable concurrency (default: 500 simultaneous connections)
 - 🔌 **TCP Scan** — full TCP connect scan with real-time service detection
