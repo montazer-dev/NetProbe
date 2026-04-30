@@ -1,11 +1,11 @@
 ```markdown
-# 🔍 NetProbe
+🔍 NetProbe
 
 A high-performance, asynchronous TCP/UDP port scanner built with pure Python. Zero external dependencies — just `asyncio` and `socket`.
 
 ---
 
-# ✨ Features
+✨ Features
 
 - ⚡ Blazing Fast — async I/O with configurable concurrency (default: 500 simultaneous connections)
 - 🔌 TCP Scan — full TCP connect scan with real-time service detection
@@ -20,14 +20,14 @@ A high-performance, asynchronous TCP/UDP port scanner built with pure Python. Ze
 
 ---
 
-# 📦 Requirements
+📦 Requirements
 
 - Python 3.7 or higher
 - No `pip install` needed — uses only the standard library
 
 ---
 
-# 🚀 Quick Start
+🚀 Quick Start
 
 ```bash
 Clone & enter
@@ -46,7 +46,7 @@ python scanner.py 8.8.8.8 --scan udp --common
 
 ---
 
-#📋 Usage
+📋 Usage
 
 ```
 python scanner.py [TARGET] [OPTIONS]
