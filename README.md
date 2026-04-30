@@ -3,7 +3,6 @@
 
 A high-performance, asynchronous TCP/UDP port scanner built with pure Python. Zero external dependencies — just `asyncio` and `socket`.
 
----
 
 ✨ Features
 
@@ -18,14 +17,12 @@ A high-performance, asynchronous TCP/UDP port scanner built with pure Python. Ze
 - 🔧 Fully Configurable — custom port ranges, timeout, concurrency
 - 🛡️ Error Handling — graceful handling of timeouts, refused connections, DNS failures
 
----
 
 📦 Requirements
 
 - Python 3.7 or higher
 - No `pip install` needed — uses only the standard library
 
----
 
 🚀 Quick Start
 
