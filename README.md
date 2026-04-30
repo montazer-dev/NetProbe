@@ -5,54 +5,54 @@ A high-performance, asynchronous TCP/UDP port scanner built with pure Python. Ze
 
 ---
 
-## ✨ Features
+# ✨ Features
 
-- ⚡ **Blazing Fast** — async I/O with configurable concurrency (default: 500 simultaneous connections)
-- 🔌 **TCP Scan** — full TCP connect scan with real-time service detection
-- 📡 **UDP Scan** — UDP probe scan with built-in payloads for DNS, SNMP, NTP, UPnP
-- 🎯 **Banner Grabbing** — captures service banners from open TCP ports
-- 📂 **Multiple Output Formats** — TXT, JSON, CSV, HTML
-- 🗂️ **Multi-Target Scanning** — scan multiple hosts from a file
-- 🏷️ **Service Detection** — identifies 80+ well-known services
-- 📊 **Real-Time Progress** — watch open ports appear as they're discovered
-- 🔧 **Fully Configurable** — custom port ranges, timeout, concurrency
-- 🛡️ **Error Handling** — graceful handling of timeouts, refused connections, DNS failures
+- ⚡ Blazing Fast — async I/O with configurable concurrency (default: 500 simultaneous connections)
+- 🔌 TCP Scan — full TCP connect scan with real-time service detection
+- 📡 UDP Scan — UDP probe scan with built-in payloads for DNS, SNMP, NTP, UPnP
+- 🎯 Banner Grabbing — captures service banners from open TCP ports
+- 📂 Multiple Output Formats — TXT, JSON, CSV, HTML
+- 🗂️ Multi-Target Scanning — scan multiple hosts from a file
+- 🏷️ Service Detection — identifies 80+ well-known services
+- 📊 Real-Time Progress — watch open ports appear as they're discovered
+- 🔧 Fully Configurable — custom port ranges, timeout, concurrency
+- 🛡️ Error Handling — graceful handling of timeouts, refused connections, DNS failures
 
 ---
 
-## 📦 Requirements
+# 📦 Requirements
 
-- **Python 3.7** or higher
+- Python 3.7 or higher
 - No `pip install` needed — uses only the standard library
 
 ---
 
-## 🚀 Quick Start
+# 🚀 Quick Start
 
 ```bash
-# Clone & enter
+Clone & enter
 git clone https://github.com/montazer-dev/NetProbe.git
 cd NetProbe
 
-# Scan common ports
+Scan common ports
 python scanner.py scanme.nmap.org --common
 
-# Scan specific range
+Scan specific range
 python scanner.py 192.168.1.1 -r 1-1024
 
-# UDP scan
+UDP scan
 python scanner.py 8.8.8.8 --scan udp --common
 ```
 
 ---
 
-## 📋 Usage
+#📋 Usage
 
 ```
 python scanner.py [TARGET] [OPTIONS]
 ```
 
-### Arguments
+# Arguments
 
 | Argument | Description | Default |
 |----------|-------------|---------|
