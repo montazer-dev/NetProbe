@@ -280,6 +280,7 @@ This tool is for **educational purposes and authorized security testing only**. 
 **Mohammadreza Montazerfaraj**
 
 - GitHub: [@montazer-dev](https://github.com/montazer-dev)
+- Email : m.montazerf@gmail.com
 
 ---
 
