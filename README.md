@@ -1,5 +1,10 @@
-```markdown
 🔍 NetProbe
+
+![Python](https://img.shields.io/badge/Python-3.7%2B-3776AB?logo=python&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-blue.svg)
+![Dependencies](https://img.shields.io/badge/Dependencies-Zero-2ea44f)
+![Asyncio](https://img.shields.io/badge/Built%20with-asyncio-3776AB)
+
 
 A high-performance, asynchronous TCP/UDP port scanner built with pure Python. Zero external dependencies — just `asyncio` and `socket`.
 
