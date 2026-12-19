@@ -155,3 +155,53 @@ def test_unknown_format_falls_back_to_txt(tmp_path):
     assert path == str(tmp_path / "fallback.txt")
     with open(path, encoding="utf-8") as handle:
         assert "SIMPLE PORT SCANNER RESULTS" in handle.read()
+
+
+def test_csv_writer_neutralizes_formula_injection(tmp_path):
+    path = _save(
+        tmp_path,
+        "csv",
+        ports=[(8080, "+HTTP", "=HYPERLINK(\"http://evil.example\")")],
+    )
+    with open(path, encoding="utf-8", newline="") as handle:
+        rows = list(csv.reader(handle))
+    assert rows[1] == ["8080", "'+HTTP", "'=HYPERLINK(\"http://evil.example\")"]
+
+
+def test_csv_writer_strips_terminal_escapes(tmp_path):
+    path = _save(
+        tmp_path,
+        "csv",
+        ports=[(22, "SSH", "\x1b[31mSSH-2.0-Evil\x1b[0m\x07")],
+    )
+    with open(path, encoding="utf-8", newline="") as handle:
+        rows = list(csv.reader(handle))
+    assert rows[1][2] == "SSH-2.0-Evil"
+
+
+def test_txt_writer_strips_terminal_escapes(tmp_path):
+    path = _save(
+        tmp_path,
+        "txt",
+        ports=[(22, "SSH", "\x1b[31mSSH-2.0-Evil\x1b[0m\x07")],
+        target="\x1b[31m127.0.0.1",
+    )
+    with open(path, encoding="utf-8") as handle:
+        text = handle.read()
+    assert "\x1b" not in text
+    assert "\x07" not in text
+    assert "Target         : 127.0.0.1" in text
+    assert "  [OPEN] Port 22 - SSH (SSH-2.0-Evil)\n" in text
+
+
+def test_html_writer_strips_control_characters(tmp_path):
+    path = _save(
+        tmp_path,
+        "html",
+        ports=[(22, "SSH", "bad\x1b[31m\x07banner")],
+    )
+    with open(path, encoding="utf-8") as handle:
+        text = handle.read()
+    assert "\x1b" not in text
+    assert "\x07" not in text
+    assert "badbanner" in text

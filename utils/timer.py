@@ -1,6 +1,7 @@
 ﻿"""Timing utilities."""
 from datetime import datetime
 
+
 class ScanTimer:
     def __init__(self):
         self._start = None

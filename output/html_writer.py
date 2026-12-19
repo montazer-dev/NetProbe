@@ -2,11 +2,14 @@
 
 import html
 
+from utils.sanitize import sanitize_text
+
 
 class HTMLWriter:
     @staticmethod
     def write(target, ip, open_ports, total_scanned, start_time, end_time, duration, settings, filename):
-        esc = html.escape
+        def clean(value) -> str:
+            return html.escape(sanitize_text(str(value)))
 
         protocol = ""
         if isinstance(settings, dict):
@@ -16,13 +19,13 @@ class HTMLWriter:
         rows = []
         for port, service, extra in open_ports:
             if extra:
-                details = f"<code>{esc(str(extra))}</code>"
+                details = f"<code>{clean(extra)}</code>"
             else:
                 details = '<span class="muted">No banner</span>'
             rows.append(
                 "<tr>"
-                f'<td class="port"><span class="dot"></span>{esc(str(port))}</td>'
-                f"<td>{esc(str(service))}</td>"
+                f'<td class="port"><span class="dot"></span>{clean(port)}</td>'
+                f"<td>{clean(service)}</td>"
                 f"<td>{details}</td>"
                 "</tr>"
             )
@@ -42,7 +45,7 @@ class HTMLWriter:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NetProbe — Port Scan: {esc(str(target))}</title>
+<title>NetProbe — Port Scan: {clean(target)}</title>
 <style>
   :root {{
     --bg: #070d15;
@@ -154,22 +157,22 @@ class HTMLWriter:
         <p class="subtitle">Async TCP/UDP Port Scanner · pure Python · zero dependencies</p>
       </div>
     </div>
-    <div class="pill">{esc(scan_label)}</div>
+    <div class="pill">{clean(scan_label)}</div>
   </header>
 
   <section class="cards">
-    <div class="card"><div class="label">Target</div><div class="value">{esc(str(target))}</div></div>
-    <div class="card"><div class="label">Resolved IP</div><div class="value">{esc(str(ip))}</div></div>
-    <div class="card"><div class="label">Ports scanned</div><div class="value">{esc(str(total_scanned))}</div></div>
-    <div class="card"><div class="label">Open ports</div><div class="value open">{esc(str(open_count))}</div></div>
-    <div class="card"><div class="label">Duration</div><div class="value">{esc(str(duration))}</div></div>
-    <div class="card"><div class="label">Started</div><div class="value">{esc(str(start_time))}</div></div>
+    <div class="card"><div class="label">Target</div><div class="value">{clean(target)}</div></div>
+    <div class="card"><div class="label">Resolved IP</div><div class="value">{clean(ip)}</div></div>
+    <div class="card"><div class="label">Ports scanned</div><div class="value">{clean(total_scanned)}</div></div>
+    <div class="card"><div class="label">Open ports</div><div class="value open">{clean(open_count)}</div></div>
+    <div class="card"><div class="label">Duration</div><div class="value">{clean(duration)}</div></div>
+    <div class="card"><div class="label">Started</div><div class="value">{clean(start_time)}</div></div>
   </section>
 
   <section class="panel">
     <div class="panel-head">
       <h2>Open Ports</h2>
-      <span>{esc(scan_label)} · ended {esc(str(end_time))}</span>
+      <span>{clean(scan_label)} · ended {clean(end_time)}</span>
     </div>
     <div class="table-scroll">
       <table>

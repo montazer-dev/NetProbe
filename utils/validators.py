@@ -1,6 +1,7 @@
 ﻿"""Input validation utilities."""
 import re
 
+
 def is_valid_ip(ip: str) -> bool:
     pattern = r"^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$"
     match = re.match(pattern, ip)

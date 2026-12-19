@@ -1,8 +1,6 @@
 import re
 from types import SimpleNamespace
 
-import pytest
-
 import scanner
 from ports.services import get_common_ports
 from utils.progress import ProgressTracker
@@ -63,17 +61,21 @@ def test_determine_ports_common_tcp_udp_and_both():
 
     tcp_ports, tcp_desc, _ = scanner.determine_ports(tcp)
     udp_ports, udp_desc, _ = scanner.determine_ports(udp)
-    both_ports, both_desc, _ = scanner.determine_ports(both)
+    both_tcp_ports, both_tcp_desc, _ = scanner.determine_ports(both, "tcp")
+    both_udp_ports, both_udp_desc, _ = scanner.determine_ports(both, "udp")
+    default_both_ports, _, _ = scanner.determine_ports(both)
 
     assert tcp_ports == get_common_ports("tcp")
     assert udp_ports == get_common_ports("udp")
     assert len(tcp_ports) == 80
     assert len(udp_ports) == 12
-    assert both_ports == sorted(set(tcp_ports) | set(udp_ports))
-    assert len(both_ports) == 85
+    assert both_tcp_ports == tcp_ports
+    assert both_udp_ports == udp_ports
+    assert default_both_ports == tcp_ports
     assert tcp_desc == "common (80 ports)"
     assert udp_desc == "common (12 ports)"
-    assert both_desc == "common (85 ports)"
+    assert both_tcp_desc == "common (80 ports)"
+    assert both_udp_desc == "common (12 ports)"
 
 
 def test_determine_ports_full_range():

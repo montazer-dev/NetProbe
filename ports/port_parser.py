@@ -1,11 +1,11 @@
 ﻿"""Parse port range specifications."""
 import sys
-from typing import List
+
 
 def validate_port(port: int) -> bool:
     return 1 <= port <= 65535
 
-def parse_ports_arg(ports_str: str) -> List[int]:
+def parse_ports_arg(ports_str: str) -> list[int]:
     ports_set = set()
     for part in ports_str.split(","):
         part = part.strip()

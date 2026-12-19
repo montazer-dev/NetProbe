@@ -1,5 +1,4 @@
-"""
-Asynchronous UDP port scanner.
+"""Asynchronous UDP port scanner.
 
 UDP scanning is fundamentally different from TCP: there's no handshake.
 We send a datagram and analyze the response (or lack thereof).
@@ -9,10 +8,9 @@ An ICMP "port unreachable" means closed. No response means open|filtered.
 import asyncio
 import socket
 import sys
-from typing import List, Tuple
+
 from ports.services import get_service_name
 from utils.progress import ProgressTracker
-
 
 # Common UDP probes that elicit responses from specific services
 UDP_PROBES = {
@@ -24,12 +22,11 @@ UDP_PROBES = {
 
 
 async def _scan_single_udp(ip: str, port: int, timeout: float) -> str:
-    """Probe a single UDP port."""
+    """Probe a single UDP port and return its status."""
     loop = asyncio.get_running_loop()
 
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.setblocking(False)
-    sock.settimeout(timeout)
 
     try:
         sock.bind(("", 0))
@@ -43,11 +40,11 @@ async def _scan_single_udp(ip: str, port: int, timeout: float) -> str:
             return "open"
         except asyncio.TimeoutError:
             return "open|filtered"
-        except ConnectionRefusedError:
-            return "closed"
         except OSError:
             return "closed"
-    except Exception:
+    except ConnectionRefusedError:
+        return "closed"
+    except (OSError, asyncio.TimeoutError):
         return "error"
     finally:
         sock.close()
@@ -55,18 +52,18 @@ async def _scan_single_udp(ip: str, port: int, timeout: float) -> str:
 
 async def scan_udp(
     ip: str,
-    ports: List[int],
+    ports: list[int],
     timeout: float = 1.0,
     concurrency: int = 200,
     quiet: bool = False,
-) -> List[Tuple[int, str, str]]:
-    """Scan UDP ports asynchronously."""
-    open_ports = []
+) -> list[tuple[int, str, str]]:
+    """Scan UDP ports asynchronously. Returns (port, service, status) for open ports."""
+    open_ports: list[tuple[int, str, str]] = []
     progress = ProgressTracker(len(ports), "ports")
     semaphore = asyncio.Semaphore(concurrency)
     lock = asyncio.Lock()
 
-    async def probe_one(port: int):
+    async def probe_one(port: int) -> None:
         async with semaphore:
             status = await _scan_single_udp(ip, port, timeout)
 
@@ -87,5 +84,5 @@ async def scan_udp(
     if not quiet:
         progress.finish()
 
-    open_ports.sort(key=lambda x: x[0])
+    open_ports.sort(key=lambda item: item[0])
     return open_ports

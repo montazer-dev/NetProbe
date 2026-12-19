@@ -1,7 +1,7 @@
 ﻿"""DNS resolution utilities."""
 import socket
 import sys
-from typing import List, Tuple
+
 
 def resolve_target(target: str) -> str:
     try:
@@ -15,7 +15,7 @@ def resolve_target(target: str) -> str:
         print(f"[ERROR] Could not resolve hostname: {target}")
         sys.exit(1)
 
-def resolve_targets(targets: List[str]) -> List[Tuple[str, str]]:
+def resolve_targets(targets: list[str]) -> list[tuple[str, str]]:
     resolved = []
     for target in targets:
         try:

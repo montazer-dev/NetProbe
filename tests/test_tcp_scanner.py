@@ -1,5 +1,6 @@
 import asyncio
 import socket
+import time
 
 from core.scanner_factory import scan_ports
 from core.tcp_scanner import _grab_banner
@@ -144,3 +145,60 @@ def test_scan_tcp_quiet_suppresses_per_port_output(capsys):
     asyncio.run(scenario())
     captured = capsys.readouterr().out
     assert captured == ""
+
+
+def test_grab_banner_strips_escape_sequences_and_controls(capsys):
+    async def evil_banner_server(reader, writer):
+        try:
+            await asyncio.wait_for(reader.read(16), timeout=0.5)
+            writer.write(b"\x1b[31mSSH-2.0-Evil\x1b[0m\x07\x00\r\n")
+            await writer.drain()
+        except (asyncio.TimeoutError, OSError):
+            pass
+        finally:
+            try:
+                writer.close()
+                await writer.wait_closed()
+            except OSError:
+                pass
+
+    async def scenario():
+        server = await asyncio.start_server(evil_banner_server, "127.0.0.1", 0)
+        port = server.sockets[0].getsockname()[1]
+        async with server:
+            banner = await _grab_banner("127.0.0.1", port, 1.0)
+            await asyncio.sleep(0.05)
+        return banner
+
+    banner = asyncio.run(scenario())
+    capsys.readouterr()
+    assert banner == "SSH-2.0-Evil"
+
+
+def test_grab_banner_uses_given_read_timeout(capsys):
+    async def silent_server(reader, writer):
+        try:
+            await asyncio.wait_for(reader.read(16), timeout=3.0)
+            await asyncio.sleep(2.0)
+        except (asyncio.TimeoutError, OSError):
+            pass
+        finally:
+            try:
+                writer.close()
+                await writer.wait_closed()
+            except OSError:
+                pass
+
+    async def scenario():
+        server = await asyncio.start_server(silent_server, "127.0.0.1", 0)
+        port = server.sockets[0].getsockname()[1]
+        async with server:
+            started = time.monotonic()
+            banner = await _grab_banner("127.0.0.1", port, 0.2)
+            elapsed = time.monotonic() - started
+        return banner, elapsed
+
+    banner, elapsed = asyncio.run(scenario())
+    capsys.readouterr()
+    assert banner == ""
+    assert elapsed < 1.5

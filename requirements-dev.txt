@@ -1,2 +1,4 @@
-# Test-only dependencies (NetProbe itself has zero runtime dependencies)
+# Test and lint dependencies (NetProbe itself has zero runtime dependencies)
 pytest>=8.0
+pytest-cov>=5.0
+ruff>=0.6

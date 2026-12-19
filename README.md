@@ -84,8 +84,9 @@ python scanner.py [TARGET] [OPTIONS]
 | `-q`, `--quiet` | Show only scan summary and saved file path | Off |
 | `--list-common` | List all common ports and exit | — |
 | `--udp-probes` | List built-in UDP probe payloads and exit | — |
+| `-V`, `--version` | Print the NetProbe version and exit | — |
 
-`-r` takes precedence over `--common`. With `--scan both`, the selected ports are scanned over TCP and then over UDP, and one report is written per protocol. Banner grabbing applies to TCP only.
+`-r` takes precedence over `--common`. With `--scan both`, each protocol scans its own port set (with `--common`: 80 TCP and 12 UDP), TCP runs first and then UDP, and one report is written per protocol. If you also pass `-o report.html`, the files are named `report_tcp.html` and `report_udp.html` so one report cannot overwrite the other. Banner grabbing applies to TCP only.
 
 ---
 
@@ -251,7 +252,8 @@ Useful tuning starting points:
 ```text
 NetProbe/
 ├── scanner.py                  # CLI entry point
-├── requirements-dev.txt        # Test dependencies (pytest)
+├── pyproject.toml              # Package metadata, `netprobe` script, pytest/ruff config
+├── requirements-dev.txt        # Test & lint dependencies (pytest, pytest-cov, ruff)
 ├── CHANGELOG.md
 ├── README.md
 ├── LICENSE
@@ -284,11 +286,14 @@ NetProbe/
 │   ├── __init__.py
 │   ├── progress.py             # Real-time progress tracker
 │   ├── timer.py                # Scan timer
+│   ├── sanitize.py             # Banner / terminal / CSV sanitization
 │   └── validators.py           # IP / hostname / port validation
 └── tests/
     ├── conftest.py
     ├── test_cli.py             # End-to-end CLI runs against loopback servers
     ├── test_port_parser.py
+    ├── test_scanner_cli.py     # CLI flow tests with mocked scans
+    ├── test_sanitize.py
     ├── test_services.py
     ├── test_targets.py
     ├── test_tcp_scanner.py
@@ -339,14 +344,23 @@ python scanner.py -i targets.txt --common
 
 ## 🧪 Testing
 
-The test suite (96 tests) is self-contained: scanner tests start temporary loopback servers and never touch external hosts.
+The test suite (115 tests) is self-contained: scanner tests start temporary loopback servers and never touch external hosts.
 
 ```bash
 python -m pip install -r requirements-dev.txt
+python -m ruff check .
 python -m pytest -q
 ```
 
-Coverage includes port-range parsing, service tables, validators, target loading/resolution, timer/progress helpers, all four report writers (including HTML escaping), TCP/UDP scanning against local sockets, and end-to-end CLI runs. CI runs the suite on Ubuntu (Python 3.10–3.14) and Windows (Python 3.12 and 3.14).
+Optional coverage report:
+
+```bash
+python -m pytest -q --cov=core --cov=ports --cov=targets --cov=output --cov=utils --cov=scanner --cov-report=term-missing
+```
+
+Coverage includes port-range parsing, service tables, validators, target loading/resolution, timer/progress helpers, sanitization, all four report writers (including HTML escaping and CSV formula neutralization), TCP/UDP scanning against local sockets, and end-to-end CLI runs. CI runs ruff and the suite on Ubuntu (Python 3.10–3.14) and Windows (Python 3.12 and 3.14).
+
+An optional `pyproject.toml` is included: `python -m pip install .` installs the package and a `netprobe` console command with the same arguments as `python scanner.py`.
 
 See [CHANGELOG.md](CHANGELOG.md) for release history.
 
@@ -358,7 +372,7 @@ The scanner uses Python's `asyncio` for non-blocking I/O. Each port is probed by
 
 **TCP:** full connect scan with `asyncio.open_connection()`. A successful connection means the port is open; refused connections, timeouts and socket errors are treated as closed/filtered.
 
-**Banner:** after a port is found open, NetProbe connects again, sends `\r\n` and waits for a response. The banner is decoded as UTF-8 (invalid bytes replaced), stripped and truncated to 200 characters.
+**Banner:** after a port is found open, NetProbe connects again (outside the result lock, so slow banners cannot block other ports), sends `\r\n` and waits up to `-t` seconds for a response. The banner is decoded as UTF-8 (invalid bytes replaced), stripped of ANSI escape sequences, control characters and bidirectional overrides, and truncated to 200 characters. The same sanitization is applied in TXT, HTML and CSV reports; CSV cells that begin with a spreadsheet formula character are prefixed with `'`.
 
 **UDP:** sends a service-specific probe (or a single zero byte) on a connected UDP socket. A reply means `open`; an explicit connection-refused error means `closed`; no reply within the timeout means `open/filtered`. Because NetProbe does not use raw sockets, it relies on the OS reporting ICMP port-unreachable on the connected socket, and results can vary by platform. On Windows, closed UDP ports often look like `open/filtered` instead of `closed`.
 

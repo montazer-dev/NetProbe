@@ -8,9 +8,10 @@ __pycache__/
 venv/
 ENV/
 
-# Packaging, test & coverage artifacts
+# Packaging, test, lint & coverage artifacts
 *.egg-info/
 .pytest_cache/
+.ruff_cache/
 .coverage
 htmlcov/
 build/

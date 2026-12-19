@@ -55,8 +55,22 @@ def _stop_server(server):
 def test_cli_help_lists_main_options():
     result = run_cli("--help")
     assert result.returncode == 0
-    for flag in ("--common", "--scan", "--banner", "--format", "--list-common", "--udp-probes"):
+    for flag in (
+        "--common",
+        "--scan",
+        "--banner",
+        "--format",
+        "--list-common",
+        "--udp-probes",
+        "--version",
+    ):
         assert flag in result.stdout
+
+
+def test_cli_version():
+    result = run_cli("--version")
+    assert result.returncode == 0
+    assert result.stdout.strip() == "NetProbe 1.0.0"
 
 
 def test_cli_list_common_and_udp_probes():
@@ -155,6 +169,39 @@ def test_cli_scans_multiple_targets_from_file(tmp_path):
         assert f"Target         : {target}" in output
         assert f"Port {port} - " in output
         assert "[OPEN]" in output
+        assert "Duration       : N/A" not in output
+        assert "Scan ended     : N/A" not in output
+
+
+def test_cli_scan_both_with_output_writes_two_reports(tmp_path):
+    server, port = _start_banner_server()
+    try:
+        result = run_cli(
+            "127.0.0.1",
+            "--scan",
+            "both",
+            "-r",
+            str(port),
+            "-t",
+            "0.2",
+            "-q",
+            "-o",
+            "report",
+            cwd=tmp_path,
+        )
+    finally:
+        _stop_server(server)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    tcp_report = (tmp_path / "report_tcp.txt").read_text(encoding="utf-8")
+    udp_report = (tmp_path / "report_udp.txt").read_text(encoding="utf-8")
+    assert "[OPEN]" in tcp_report
+    assert f"Port {port} - " in tcp_report
+    assert "Target         : 127.0.0.1" in udp_report
+    assert "Duration       : N/A" not in tcp_report
+    assert "Duration       : N/A" not in udp_report
+    assert "Results saved to 'report_tcp.txt'" in result.stdout
+    assert "Results saved to 'report_udp.txt'" in result.stdout
 
 
 def test_cli_html_report_output(tmp_path):

@@ -1,6 +1,6 @@
 ﻿"""Progress display utilities."""
 import sys
-from typing import Optional
+
 
 class ProgressTracker:
     def __init__(self, total: int, label: str = "ports"):
@@ -17,7 +17,7 @@ class ProgressTracker:
     def finish(self) -> None:
         print()
 
-    def reset(self, total: Optional[int] = None) -> None:
+    def reset(self, total: int | None = None) -> None:
         self.completed = 0
         if total is not None:
             self.total = total

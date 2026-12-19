@@ -1,11 +1,11 @@
 ﻿"""Load scan targets from a text file."""
 import sys
-from typing import List
 
-def load_targets_from_file(filepath: str) -> List[str]:
+
+def load_targets_from_file(filepath: str) -> list[str]:
     targets = []
     try:
-        with open(filepath, "r", encoding="utf-8") as f:
+        with open(filepath, encoding="utf-8") as f:
             for line in f:
                 raw = line.strip()
                 if not raw or raw.startswith("#"):
@@ -14,7 +14,7 @@ def load_targets_from_file(filepath: str) -> List[str]:
     except FileNotFoundError:
         print(f"[ERROR] File not found: {filepath}")
         sys.exit(1)
-    except IOError as e:
+    except OSError as e:
         print(f"[ERROR] Could not read file {filepath}: {e}")
         sys.exit(1)
     if not targets:
