@@ -102,7 +102,8 @@ async def scan_tcp(
             is_open = await _scan_single_tcp(ip, port, timeout)
 
         async with lock:
-            progress.update()
+            if not quiet:
+                progress.update()
             if is_open:
                 service = get_service_name(port, "tcp")
                 banner_text = ""

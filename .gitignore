@@ -1,1 +1,26 @@
-__pycache__
+# Python caches & bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# Packaging, test & coverage artifacts
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Local environment & editor settings
+.env
+.idea/
+.vscode/
+
+# Default scan outputs written to the working directory
+scan_*
+result.*

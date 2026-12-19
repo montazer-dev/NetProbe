@@ -1,50 +1,58 @@
 # 🔍 NetProbe
 
-![Python](https://img.shields.io/badge/Python-3.7%2B-3776AB?logo=python&logoColor=white)
+[![CI](https://github.com/montazer-dev/NetProbe/actions/workflows/ci.yml/badge.svg)](https://github.com/montazer-dev/NetProbe/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-blue.svg)
 ![Dependencies](https://img.shields.io/badge/Dependencies-Zero-2ea44f)
 ![Asyncio](https://img.shields.io/badge/Built%20with-asyncio-3776AB)
 
+![NetProbe overview](docs/netprobe-overview.png)
 
 A high-performance, asynchronous TCP/UDP port scanner built with pure Python. Zero external dependencies — just `asyncio` and `socket`.
 
-
 ## ✨ Features
 
-- ⚡ Blazing Fast — async I/O with configurable concurrency (default: 500 simultaneous connections)
-- 🔌 TCP Scan — full TCP connect scan with real-time service detection
-- 📡 UDP Scan — UDP probe scan with built-in payloads for DNS, SNMP, NTP, UPnP
-- 🎯 Banner Grabbing — captures service banners from open TCP ports
-- 📂 Multiple Output Formats — TXT, JSON, CSV, HTML
-- 🗂️ Multi-Target Scanning — scan multiple hosts from a file
-- 🏷️ Service Detection — identifies 80+ well-known services
-- 📊 Real-Time Progress — watch open ports appear as they're discovered
-- 🔧 Fully Configurable — custom port ranges, timeout, concurrency
-- 🛡️ Error Handling — graceful handling of timeouts, refused connections, DNS failures
-
+- ⚡ **Async I/O** — scans with configurable concurrency (default: 500 simultaneous connection attempts)
+- 🔌 **TCP Scan** — TCP connect scan with service-name mapping
+- 📡 **UDP Scan** — UDP probe scan with built-in payloads for DNS, SNMP, NTP and UPnP
+- 🎯 **Banner Grabbing** — captures service banners from open TCP ports (optional, `-b`)
+- 📂 **Multiple Output Formats** — TXT, JSON, CSV and a self-contained HTML report
+- 🗂️ **Multi-Target Scanning** — scan multiple hosts from a file
+- 🏷️ **Service Detection** — maps 80 common TCP ports and 12 UDP ports to service names
+- 📊 **Real-Time Progress** — watch progress and open ports appear as they are discovered
+- 🔧 **Fully Configurable** — custom port ranges, timeout, concurrency and output file
+- 🛡️ **Error Handling** — handles timeouts, refused connections, unresolvable hosts and bad input gracefully
 
 ## 📦 Requirements
 
-- Python 3.7 or higher
-- No `pip install` needed — uses only the standard library
-
+- Python **3.10 or newer** (CI runs on 3.10–3.14)
+- No `pip install` needed — NetProbe uses only the Python standard library
+- `pytest` is needed only to run the test suite (see [Testing](#-testing))
 
 ## 🚀 Quick Start
 
 ```bash
-Clone & enter
+# Clone & enter
 git clone https://github.com/montazer-dev/NetProbe.git
 cd NetProbe
 
-Scan common ports
+# Scan common ports
 python scanner.py scanme.nmap.org --common
 
-Scan specific range
+# Scan a specific range
 python scanner.py 192.168.1.1 -r 1-1024
 
-UDP scan
-python scanner.py 8.8.8.8 --scan udp --common
+# Banner grabbing
+python scanner.py 192.168.1.10 -r 21,22,25,80,443,8080 -b
+
+# UDP scan (no root / raw sockets required)
+python scanner.py 192.168.1.1 --scan udp --common
+
+# HTML report
+python scanner.py 192.168.1.1 --common -f html -o report
 ```
+
+> Only scan systems you own or have explicit permission to test. `scanme.nmap.org` is a host Nmap provides specifically for testing; respect its usage policy.
 
 ---
 
@@ -59,166 +67,235 @@ python scanner.py [TARGET] [OPTIONS]
 | Argument | Description | Default |
 |----------|-------------|---------|
 | `TARGET` | IP address or hostname | Prompted if omitted |
-| `-i`, `--input-file` | File with targets (one per line) | — |
+| `-i`, `--input-file` | File with targets (one per line, `#` comments and blank lines ignored) | — |
 
 ### Options
 
 | Option | Description | Default |
 |--------|-------------|---------|
 | `-r`, `--range` | Port range (`80`, `1-1024`, `22,80,443,8000-8100`) | `1-65535` |
-| `--common` | Scan well-known ports (~80 TCP + ~12 UDP) | Off |
+| `--common` | Scan common ports (80 TCP or 12 UDP) | Off |
 | `--scan` | Protocol: `tcp`, `udp`, `both` | `tcp` |
-| `-t`, `--timeout` | Connection timeout (seconds) | `0.3` |
+| `-t`, `--timeout` | Connection timeout in seconds | `0.3` |
 | `-c`, `--concurrency` | Max simultaneous connections | `500` |
 | `-b`, `--banner` | Grab banners from open TCP ports | Off |
 | `-f`, `--format` | Output format: `txt`, `json`, `csv`, `html` | `txt` |
-| `-o`, `--output` | Output filename | Auto-generated |
-| `-q`, `--quiet` | Show only final summary | Off |
+| `-o`, `--output` | Output filename (extension is added if missing) | `scan_<target>_<protocol>` |
+| `-q`, `--quiet` | Show only scan summary and saved file path | Off |
 | `--list-common` | List all common ports and exit | — |
-| `--udp-probes` | List UDP probe payloads and exit | — |
+| `--udp-probes` | List built-in UDP probe payloads and exit | — |
+
+`-r` takes precedence over `--common`. With `--scan both`, the selected ports are scanned over TCP and then over UDP, and one report is written per protocol. Banner grabbing applies to TCP only.
 
 ---
 
 ## 📊 Example Output
 
-```
-[*] Target resolved: google.com -> 216.239.38.120
-[*] Scan mode: common
-[*] Ports to scan: 80 port(s).
+Actual output from scanning a local test server on `127.0.0.1` (no external host was scanned):
+
+```text
+$ python scanner.py 127.0.0.1 -r 21-25,8000,8080 -b -t 0.5
+
+[*] Target resolved: 127.0.0.1 -> 127.0.0.1
+[*] Scan mode: custom
+[*] Ports to scan: 7 port(s).
 
 ==================================================
 [*] Starting TCP scan...
-[*] Timeout: 0.3s | Concurrency: 500
+[*] Timeout: 0.5s | Concurrency: 500
 
-[OPEN] Port 80 - HTTP
-[OPEN] Port 443 - HTTPS
+[OPEN] Port 21 - FTP - 220 (vsFTPd 3.0.5)
+[OPEN] Port 22 - SSH - SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13
+[OPEN] Port 25 - SMTP - 220 mail.lab.local ESMTP Postfix
+[OPEN] Port 8000 - HTTP-Alt-8000 - HTTP/1.1 200 OK ... Server: nginx/1.24.0 (Ubuntu) ...
+[OPEN] Port 8080 - HTTP-Alt-8080 - HTTP/1.1 200 OK ... Server: Apache/2.4.58 (Ubuntu) ...
 
-[*] TCP scan complete. 2 open port(s) found.
-[+] Results saved to 'scan_google_com_tcp.txt'
-[*] Duration: 0:00:00.324036
+[*] TCP scan complete. 5 open port(s) found.
+[+] Results saved to 'scan_127_0_0_1_tcp.txt'
+
+==================================================
+[*] All scans completed.
+[*] Start: 2026-12-19 10:51:34
+[*] End:   2026-12-19 10:51:34
+[*] Duration: 0:00:00.504697
+
+[*] Done.
 ```
+
+Multi-line HTTP banners are printed in full by the live output; they are shortened with `...` in this README only.
 
 ---
 
 ## 📁 Output Formats
 
+Reports are written to the current working directory by default using the name `scan_<target>_<protocol>.<ext>`, or to the name given with `-o`.
+
 ### TXT (default)
-```
+
+```text
 ============================================================
           SIMPLE PORT SCANNER RESULTS
 ============================================================
 
-  Target         : scanme.nmap.org
-  Resolved IP    : 45.33.32.156
-  Protocol       : TCP
-  Total scanned  : 80
-  Duration       : 0:00:00.342156
+  Target         : 127.0.0.1
+  Resolved IP    : 127.0.0.1
+  Total scanned  : 7
+  Scan started   : 2026-12-19 10:51:34
+  Scan ended     : 2026-12-19 10:51:35
+  Duration       : 0:00:00.503691
 ------------------------------------------------------------
 
 Open ports:
 
-  [OPEN] Port 22 - SSH
-  [OPEN] Port 80 - HTTP
-  [OPEN] Port 443 - HTTPS
-
+  [OPEN] Port 21 - FTP (220 (vsFTPd 3.0.5))
+  [OPEN] Port 22 - SSH (SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13)
+  [OPEN] Port 25 - SMTP (220 mail.lab.local ESMTP Postfix)
+  ...
 ============================================================
 ```
 
 ### JSON
+
+Abridged example (the real file contains every open port and is UTF-8, not ASCII-escaped):
+
 ```json
 {
-  "target": "scanme.nmap.org",
-  "ip": "45.33.32.156",
-  "total_scanned": 80,
-  "duration": "0:00:00.342156",
+  "target": "127.0.0.1",
+  "ip": "127.0.0.1",
+  "total_scanned": 7,
+  "start_time": "2026-12-19 10:51:35",
+  "end_time": "2026-12-19 10:51:35",
+  "duration": "0:00:00.503065",
   "open_ports": [
-    {"port": 22, "service": "SSH"},
-    {"port": 80, "service": "HTTP"},
-    {"port": 443, "service": "HTTPS"}
+    {
+      "port": 21,
+      "service": "FTP",
+      "extra": "220 (vsFTPd 3.0.5)"
+    },
+    {
+      "port": 22,
+      "service": "SSH",
+      "extra": "SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13"
+    }
   ]
 }
 ```
 
+`extra` holds the banner for TCP open ports, or the UDP status (`open` / `open/filtered`) for UDP results.
+
 ### CSV
+
 ```csv
-port,service
-22,SSH
-80,HTTP
-443,HTTPS
+port,service,extra
+21,FTP,220 (vsFTPd 3.0.5)
+22,SSH,SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13
+25,SMTP,220 mail.lab.local ESMTP Postfix
+8000,HTTP-Alt-8000,"HTTP/1.1 200 OK
+Server: nginx/1.24.0 (Ubuntu)
+Content-Type: text/html
+Content-Length: 0"
 ```
 
 ### HTML
-A styled, responsive HTML report with dark theme and print support. Open `result.html` in any browser.
+
+A single-file, self-contained report with a dark responsive theme and print styles. It has no external assets and escapes all dynamic values (target, service, banner). Example: `python scanner.py 127.0.0.1 --common -f html -o report` writes `report.html`.
+
+For UDP scans, the HTML report shows the UDP status (`open` / `open/filtered`) in the details column.
 
 ---
 
 ## 🏷️ Recognized Services
 
-The scanner identifies **80+ common services** including:
+The scanner ships with a built-in table of **80 TCP ports** and **12 UDP ports** (85 unique port numbers). Highlights:
 
 | Category | Services |
 |----------|----------|
-| **Web** | HTTP (80), HTTPS (443), HTTP-Alt (8080, 8888), HTTPS-Alt (8443) |
-| **Email** | SMTP (25), SMTPS (465), POP3 (110), POP3S (995), IMAP (143), IMAPS (993) |
+| **Web** | HTTP (80), HTTPS (443), HTTP-Alt-8000, HTTP-Alt-8080, HTTP-Alt-8888, HTTPS-Alt (8443) |
+| **Email** | SMTP (25), SMTP-Submission (587), SMTPS (465), POP3 (110), POP3S (995), IMAP (143), IMAPS (993) |
 | **File Transfer** | FTP (20, 21), TFTP (69), SMB (445), NFS (2049), Rsync (873) |
 | **Databases** | MySQL (3306), PostgreSQL (5432), MongoDB (27017), Redis (6379), MSSQL (1433), Oracle (1521), Elasticsearch (9200), Cassandra (9042) |
 | **Remote Access** | SSH (22), Telnet (23), RDP (3389), VNC (5900) |
-| **DevOps & Cloud** | Docker (2375, 2376), Kubernetes (6443), Kafka (9092), RabbitMQ (5672), ZooKeeper (2181), WebLogic (7001) |
-| **Windows** | NetBIOS (137-139), SMB (445), WinRM (5985, 5986) |
+| **DevOps & Cloud** | Docker (2375, 2376), K8s-API (6443), Kafka (9092), RabbitMQ (5672), ZooKeeper (2181), WebLogic (7001) |
+| **Windows** | NetBIOS (137–139), SMB (445), WinRM-HTTP (5985), WinRM-HTTPS (5986) |
 | **Infrastructure** | DNS (53), LDAP (389), LDAPS (636), Kerberos (88), NTP (123), SNMP (161), BGP (179) |
 
-Run `python scanner.py --list-common` to see the full list.
+Run `python scanner.py --list-common` to see the full table. UDP service names are looked up in the UDP table first, then fall back to TCP names, then `Unknown`.
+
+**Built-in UDP probes** (other UDP ports receive a single zero byte): DNS (53), SNMP (161), NTP (123), UPnP/SSDP (1900). Run `python scanner.py --udp-probes` to list them.
 
 ---
 
 ## ⚡ Performance
 
-| Ports | Time (approx) |
-|-------|---------------|
-| 80 | ~0.3 seconds |
-| 1,024 | ~2-3 seconds |
-| 65,535 | ~30-60 seconds |
+Scan time depends on the target, network latency, `--timeout` and `--concurrency`. NetProbe uses a non-blocking event loop with a semaphore that caps in-flight probes at `-c`; lower `-t` speeds up scanning of filtered hosts at the cost of missing slow replies.
 
-*Based on default settings: 500 concurrent, 0.3s timeout. Results vary by network latency and target.*
+Measured on a local loopback target (Windows, Python 3.12, default `-t 0.3 -c 500`) — loopback answers are faster than most real networks, so treat these as a lower bound:
+
+| Ports | Time |
+|-------|------|
+| 1,024 | ~1.4 seconds |
+| 65,535 | ~44 seconds |
+
+Useful tuning starting points:
+
+- Fast local/LAN scans: `-t 0.2 -c 1000`
+- Internet hosts with packet loss: `-t 1.0 -c 200`
+- UDP scans: `-t 1.0` or higher (UDP replies are often slower than TCP handshakes)
+
+*Times vary by network conditions and target configuration; benchmark your own targets before relying on any estimate.*
 
 ---
 
 ## 🗂️ Project Structure
 
-```
+```text
 NetProbe/
-├── scanner.py              # CLI entry point
+├── scanner.py                  # CLI entry point
+├── requirements-dev.txt        # Test dependencies (pytest)
+├── CHANGELOG.md
 ├── README.md
-│
+├── LICENSE
+├── .github/
+│   └── workflows/
+│       └── ci.yml              # GitHub Actions: tests on Linux + Windows
+├── docs/
+│   └── netprobe-overview.png
 ├── core/
 │   ├── __init__.py
-│   ├── tcp_scanner.py      # Async TCP scanner
-│   ├── udp_scanner.py      # Async UDP scanner (+ probes)
-│   └── scanner_factory.py  # Protocol dispatcher
-│
+│   ├── tcp_scanner.py          # Async TCP scanner + banner grabbing
+│   ├── udp_scanner.py          # Async UDP scanner + built-in probes
+│   └── scanner_factory.py      # Protocol dispatcher
 ├── ports/
 │   ├── __init__.py
-│   ├── services.py         # 80+ service mappings
-│   └── port_parser.py      # Port range parser
-│
+│   ├── services.py             # 80 TCP + 12 UDP service mappings
+│   └── port_parser.py          # Port range parser
 ├── targets/
 │   ├── __init__.py
-│   ├── resolver.py         # DNS resolution
-│   └── file_loader.py      # Multi-target file loader
-│
+│   ├── resolver.py             # DNS resolution
+│   └── file_loader.py          # Multi-target file loader
 ├── output/
 │   ├── __init__.py
-│   ├── txt_writer.py       # Plain text output
-│   ├── json_writer.py      # JSON output
-│   ├── csv_writer.py       # CSV output
-│   ├── html_writer.py      # HTML output (dark theme)
-│   └── writer_factory.py   # Format dispatcher
-│
-└── utils/
-    ├── __init__.py
-    ├── progress.py         # Real-time progress tracker
-    ├── timer.py            # Scan duration timer
-    └── validators.py       # IP/port/hostname validation
+│   ├── txt_writer.py           # Plain text output
+│   ├── json_writer.py          # JSON output
+│   ├── csv_writer.py           # CSV output
+│   ├── html_writer.py          # Self-contained HTML report
+│   └── writer_factory.py       # Format dispatcher
+├── utils/
+│   ├── __init__.py
+│   ├── progress.py             # Real-time progress tracker
+│   ├── timer.py                # Scan timer
+│   └── validators.py           # IP / hostname / port validation
+└── tests/
+    ├── conftest.py
+    ├── test_cli.py             # End-to-end CLI runs against loopback servers
+    ├── test_port_parser.py
+    ├── test_services.py
+    ├── test_targets.py
+    ├── test_tcp_scanner.py
+    ├── test_udp_scanner.py
+    ├── test_utils_and_cli_helpers.py
+    ├── test_validators.py
+    └── test_writers.py
 ```
 
 ---
@@ -229,45 +306,63 @@ NetProbe/
 # Basic TCP scan
 python scanner.py scanme.nmap.org --common
 
-# Scan custom range
+# Scan a custom range
 python scanner.py 192.168.1.1 -r 1-1024
 
 # Banner grabbing
 python scanner.py scanme.nmap.org -r 22,80,443 --banner
 
 # UDP scan (DNS, SNMP, etc.)
-python scanner.py 8.8.8.8 --scan udp --common
+python scanner.py 192.168.1.1 --scan udp --common
 
-# TCP + UDP together
-python scanner.py target.com --scan both --common
+# TCP + UDP together (writes one report per protocol)
+python scanner.py 192.168.1.1 --scan both --common
 
 # JSON output
-python scanner.py target.com --common -f json -o result.json
+python scanner.py 192.168.1.1 --common -f json -o result.json
 
 # HTML report
-python scanner.py target.com --common -f html -o report.html
+python scanner.py 192.168.1.1 --common -f html -o report.html
 
 # Quiet mode (summary only)
-python scanner.py target.com --common -q
+python scanner.py 192.168.1.1 --common -q
 
 # Performance tuning
-python scanner.py target.com --common -t 0.2 -c 1000
+python scanner.py 192.168.1.1 --common -t 0.2 -c 1000
 
-# Scan multiple targets from file
-echo "target1.com" > targets.txt
-echo "target2.com" >> targets.txt
+# Scan multiple targets from a file
+printf '192.168.1.1\n192.168.1.2\n' > targets.txt
 python scanner.py -i targets.txt --common
 ```
 
 ---
 
+## 🧪 Testing
+
+The test suite (96 tests) is self-contained: scanner tests start temporary loopback servers and never touch external hosts.
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+Coverage includes port-range parsing, service tables, validators, target loading/resolution, timer/progress helpers, all four report writers (including HTML escaping), TCP/UDP scanning against local sockets, and end-to-end CLI runs. CI runs the suite on Ubuntu (Python 3.10–3.14) and Windows (Python 3.12 and 3.14).
+
+See [CHANGELOG.md](CHANGELOG.md) for release history.
+
+---
+
 ## 🔧 How It Works
 
-The scanner uses Python's `asyncio` for non-blocking I/O, allowing thousands of concurrent TCP connection attempts and UDP probes. Each port is checked with configurable timeout and concurrency limits.
+The scanner uses Python's `asyncio` for non-blocking I/O. Each port is probed by a coroutine gated by an `asyncio.Semaphore`, so at most `--concurrency` connections are in flight at once.
 
-**TCP:** Full connect scan — `asyncio.open_connection()`  
-**UDP:** Datagram probes with service-specific payloads — ICMP error analysis  
-**Banner:** Sends a newline probe to open TCP ports and reads the response
+**TCP:** full connect scan with `asyncio.open_connection()`. A successful connection means the port is open; refused connections, timeouts and socket errors are treated as closed/filtered.
+
+**Banner:** after a port is found open, NetProbe connects again, sends `\r\n` and waits for a response. The banner is decoded as UTF-8 (invalid bytes replaced), stripped and truncated to 200 characters.
+
+**UDP:** sends a service-specific probe (or a single zero byte) on a connected UDP socket. A reply means `open`; an explicit connection-refused error means `closed`; no reply within the timeout means `open/filtered`. Because NetProbe does not use raw sockets, it relies on the OS reporting ICMP port-unreachable on the connected socket, and results can vary by platform. On Windows, closed UDP ports often look like `open/filtered` instead of `closed`.
+
+**Output:** ports are sorted numerically, and the selected writer formats the results. Output uses the timer snapshot taken when the scan finishes, so the report includes real start/end times and duration.
 
 ---
 
@@ -282,7 +377,7 @@ This tool is for **educational purposes and authorized security testing only**. 
 **Mohammadreza Montazerfaraj**
 
 - GitHub: [@montazer-dev](https://github.com/montazer-dev)
-- Email : m.montazerf@gmail.com
+- Email: m.montazerf@gmail.com
 
 ---
 
@@ -295,6 +390,5 @@ This project is licensed under the **MIT License** — see the [LICENSE](LICENSE
 ## 🙏 Acknowledgments
 
 - Inspired by [Nmap](https://nmap.org/) — the gold standard of port scanners
-- Built with Python's awesome `asyncio` library
+- Built with Python's `asyncio` library
 - Service mappings based on IANA port assignments and common usage
-

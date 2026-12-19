@@ -25,7 +25,7 @@ UDP_PROBES = {
 
 async def _scan_single_udp(ip: str, port: int, timeout: float) -> str:
     """Probe a single UDP port."""
-    loop = asyncio.get_event_loop()
+    loop = asyncio.get_running_loop()
 
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.setblocking(False)
@@ -71,7 +71,8 @@ async def scan_udp(
             status = await _scan_single_udp(ip, port, timeout)
 
         async with lock:
-            progress.update()
+            if not quiet:
+                progress.update()
             if status in ("open", "open|filtered"):
                 service = get_service_name(port, "udp")
                 display_status = status.replace("|", "/")

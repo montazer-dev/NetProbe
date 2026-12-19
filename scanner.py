@@ -7,16 +7,36 @@ import argparse
 import asyncio
 
 
+def determine_ports(args):
+    """Determine which ports to scan from the parsed CLI arguments."""
+    from ports.port_parser import parse_ports_arg
+    from ports.services import get_common_ports
+
+    if args.range is not None:
+        ports = parse_ports_arg(args.range)
+        return ports, f"custom ({args.range})", "custom"
+    if args.common:
+        if args.scan == "udp":
+            ports = get_common_ports("udp")
+        elif args.scan == "both":
+            ports = sorted(
+                set(get_common_ports("tcp")) | set(get_common_ports("udp"))
+            )
+        else:
+            ports = get_common_ports("tcp")
+        return ports, f"common ({len(ports)} ports)", "common"
+    ports = list(range(1, 65536))
+    return ports, "all (1-65535)", "full"
+
+
 def main() -> None:
     """
     Main entry point. All imports are done here to avoid any
     potential conflicts with stdlib typing module.
     """
-    from typing import List, Tuple
     from core.scanner_factory import scan_ports
     from core.udp_scanner import UDP_PROBES
-    from ports.port_parser import parse_ports_arg
-    from ports.services import get_common_ports, TCP_SERVICES, UDP_SERVICES
+    from ports.services import TCP_SERVICES, UDP_SERVICES
     from targets.resolver import resolve_target
     from targets.file_loader import load_targets_from_file
     from output.writer_factory import save_results, list_formats
@@ -119,18 +139,6 @@ Output formats: {', '.join(list_formats())}
 
         return parser
 
-    def determine_ports(args) -> Tuple[List[int], str, str]:
-        """Determine which ports to scan."""
-        if args.range is not None:
-            ports = parse_ports_arg(args.range)
-            return ports, f"custom ({args.range})", "custom"
-        if args.common:
-            proto = "udp" if args.scan == "udp" else "tcp"
-            ports = get_common_ports(proto)
-            return ports, f"common ({len(ports)} ports)", "common"
-        ports = list(range(1, 65536))
-        return ports, "all (1-65535)", "full"
-
     def list_common_ports():
         """Display the common ports database."""
         print("\nCommon TCP ports:\n")
@@ -193,6 +201,10 @@ Output formats: {', '.join(list_formats())}
             )
 
             print(f"\n[*] {protocol.upper()} scan complete. {len(open_ports)} open port(s) found.")
+
+            # Stop the timer before writing the report so end time and duration
+            # are recorded in the output files instead of "N/A".
+            timer.stop()
 
             settings = {
                 "protocol": protocol,

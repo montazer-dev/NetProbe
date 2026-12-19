@@ -9,10 +9,14 @@ def is_valid_ip(ip: str) -> bool:
     return all(0 <= int(octet) <= 255 for octet in match.groups())
 
 def is_valid_hostname(hostname: str) -> bool:
-    if len(hostname) > 255:
+    if not hostname or len(hostname) > 255:
         return False
-    allowed = re.compile(r"^[a-zA-Z0-9]([a-zA-Z0-9\-\.]*[a-zA-Z0-9])?$")
-    return bool(allowed.match(hostname))
+    label_pattern = re.compile(r"^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$")
+    labels = hostname.split(".")
+    return all(
+        label and len(label) <= 63 and label_pattern.match(label)
+        for label in labels
+    )
 
 def validate_port(port: int) -> bool:
     return 1 <= port <= 65535
